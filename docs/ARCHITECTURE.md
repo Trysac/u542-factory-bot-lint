@@ -1,32 +1,19 @@
 # Architecture
 
-## Purpose
+`Trysac::FactoryBotLint` checks FactoryBot factories and returns a `Report`.
 
-The gem `u542-factory-bot-lint` is a small, dependency-free Ruby library: Checks FactoryBot factories: invalid ones, unneeded database writes, slow factories, unused traits and cascades of associations
-
-## Shape
-
-```text
-caller code --> require "trysac/factory_bot_lint" (lib/trysac/factory_bot_lint.rb)
-                    |
-                    +-- module Trysac::FactoryBotLint (lib/trysac/factory_bot_lint/)
-                          +-- modules with pure module functions; no I/O, no global mutable state
-                          +-- @api private helpers (optional)
-```
-
-- **Public API**: every public module, class, constant and method under `lib/` that is not marked
-  `@api private`. Private helpers may change without a major version.
-- **Errors**: invalid input raises an `ArgumentError` subclass of the library (such as
-  `BlankInputError`) documented with `@raise`. The library never prints, exits, monkey-patches
-  core classes or changes global state.
-- **Side effects**: none. If a feature needs I/O, accept an IO object, a string or a small duck
-  type instead of opening files, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.rb` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+| Part | Role |
+|---|---|
+| `Config` | Immutable, validated options; every limit has a default. |
+| `Runner` | Creates each factory (and each trait alone) inside a transaction that is always rolled back; builds the `Problem` list. |
+| `Tracker` | Subscribes to FactoryBot's `factory_bot.run_factory` notifications to count records and draw the tree of names. |
+| `TraitScanner`, `TraitUsage` | Prism visitor and aggregation over files under `spec_paths`, with file count and size limits. |
+| `Problem`, `Report` | Immutable findings, sorted by factory, rule and text; JSON with fixed key order. |
+| `RakeTask` | Defines `factory_bot:lint_plus`; prints the report and exits with 1 on errors. |
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- Checks observe behaviour (creating records, a second create for uniqueness) instead of reading factory internals, so they follow FactoryBot's public API.
+- Unused traits are matched by factory and trait name across all scanned files. A use with a parent or child factory also counts, because FactoryBot inherits traits.
+- The clock is called exactly twice per factory, so tests can feed fixed readings.
+- Active Record is provided by the host application and referenced at run time only; a missing one raises `EnvironmentError`.

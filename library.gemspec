@@ -7,7 +7,8 @@
 # required version.rb would count as uncovered. The optional carriage return keeps the match on a CRLF checkout.
 Gem::Specification.new do |spec|
   spec.name = "u542-factory-bot-lint"
-  spec.version = File.read(File.join(__dir__, "lib/trysac/factory_bot_lint/version.rb"))[/^\s*VERSION = "([^"]+)"\r?$/, 1]
+  spec.version = File.read(File.join(__dir__, "lib/trysac/factory_bot_lint/version.rb"))[/^\s*VERSION = "([^"]+)"\r?$/,
+                                                                                         1]
   spec.authors = ["Miguel Gomez"]
   spec.summary = <<~SUMMARY.strip
     Checks FactoryBot factories: invalid ones, unneeded database writes, slow factories, unused traits and cascades of associations
@@ -24,4 +25,10 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir["lib/**/*.rb", "CHANGELOG.md", "LICENSE", "README.md"]
   spec.require_paths = ["lib"]
+
+  spec.add_dependency "factory_bot", ">=6.5", "<7"
+
+  spec.add_dependency "rake", ">=13", "<14"
+
+  spec.add_dependency "prism", ">=1.4", "<3"
 end
