@@ -50,7 +50,13 @@ module Trysac
         parents = FactoryBot.factories.to_h { |f| [f.name.to_s, parent_name(f)] }
         related = [name]
         parents.each_key { |child| related << child if ancestry(child, parents).include?(name) }
-        related.concat(ancestry(name, parents)).uniq
+        related.concat(ancestry(name, parents)).uniq.flat_map { |factory| names_of(factory) }
+      end
+
+      # A factory name and its aliases.
+      def names_of(name)
+        factory = FactoryBot.factories.to_a.find { |candidate| candidate.name.to_s == name }
+        factory ? factory.names.map(&:to_s) : [name]
       end
 
       def ancestry(name, parents)

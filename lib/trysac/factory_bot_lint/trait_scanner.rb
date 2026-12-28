@@ -4,10 +4,12 @@ module Trysac
   module FactoryBotLint
     # Walks the syntax tree of one Ruby file, collecting trait definitions and trait uses.
     class TraitScanner < Prism::Visitor
+      include NodeHelpers
+
       # Methods that build a factory and accept trait names.
       FACTORY_METHODS = %i[
         create build build_stubbed attributes_for create_list build_list build_stubbed_list
-        attributes_for_list create_pair build_pair build_stubbed_pair attributes_for_pair
+        attributes_for_list create_pair build_pair build_stubbed_pair attributes_for_pair association
       ].freeze
       # Argument node types that can never be a trait name.
       IGNORED = [Prism::IntegerNode, Prism::HashNode, Prism::KeywordHashNode, Prism::BlockArgumentNode].freeze
@@ -56,10 +58,6 @@ module Trysac
         node.block && (scope || (node.receiver.nil? && node.name == :trait))
       end
 
-      def bare_call?(call)
-        call.is_a?(Prism::CallNode) && call.receiver.nil? && call.arguments.nil? && call.block.nil?
-      end
-
       def factory_scope(node, args)
         return unless node.receiver.nil? && node.name == :factory
 
@@ -82,7 +80,7 @@ module Trysac
         return false unless FACTORY_METHODS.include?(node.name)
 
         receiver = node.receiver
-        receiver.nil? || (receiver.is_a?(Prism::ConstantReadNode) && receiver.name == :FactoryBot)
+        receiver.nil? || %w[FactoryBot ::FactoryBot].include?(receiver.slice)
       end
 
       def record_definition(node, args)
@@ -98,7 +96,7 @@ module Trysac
         first, *rest = args
         return if first.nil? || hash_node?(first)
 
-        factory = symbol_value(first)
+        factory = symbol_value(factory_option(node, args) || first)
         @dynamic << :all if factory.nil?
         rest = rest.drop(1) if node.name.to_s.end_with?("_list")
         rest.each { |arg| record_trait_argument(arg, factory) }
@@ -128,14 +126,6 @@ module Trysac
         symbols = assoc.value.elements.filter_map { |element| symbol_value(element)&.to_s }
         hint, *symbols = symbols if key == :factory
         symbols.each { |name| @uses << [hint, name] }
-      end
-
-      def hash_node?(node)
-        node.is_a?(Prism::HashNode) || node.is_a?(Prism::KeywordHashNode)
-      end
-
-      def symbol_value(node)
-        node.is_a?(Prism::SymbolNode) ? node.unescaped.to_sym : nil
       end
     end
   end

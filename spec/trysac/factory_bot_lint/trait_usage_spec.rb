@@ -91,6 +91,19 @@ RSpec.describe Trysac::FactoryBotLint::TraitUsage do
     expect(lint.problems).to be_empty
   end
 
+  it "counts traits passed to an association, also through its factory option" do
+    World.write(dir, "spec/support/b.rb",
+                "FactoryBot.define do\n  factory :post do\n    association :user, :admin\n    " \
+                "association :writer, :archived, factory: :user\n  end\nend\n")
+    expect(lint.problems).to be_empty
+  end
+
+  it "counts a trait used through a factory alias or the top-level constant" do
+    FactoryBot.define { factory(:user, aliases: [:author]) }
+    World.write(dir, "spec/models/a_spec.rb", "create(:author, :archived)\n::FactoryBot.create(:user, :admin)\n")
+    expect(lint.problems).to be_empty
+  end
+
   it "honours only and tolerates missing paths and single files" do
     expect(lint(only: %w[post]).problems).to be_empty
     report = lint(spec_paths: ["spec/factories/users.rb", "missing"])
