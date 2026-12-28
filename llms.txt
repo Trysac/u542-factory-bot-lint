@@ -1,0 +1,16 @@
+# factory-bot-lint
+
+> Checks FactoryBot factories: invalid ones, unneeded database writes, slow factories, unused traits and cascades of associations Gem `u542-factory-bot-lint`, module `Trysac::FactoryBotLint`, MIT licensed, Ruby >= 4.0,
+> standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [Testing](docs/TESTING.md): how to run and extend the specs
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
