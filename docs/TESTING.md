@@ -3,35 +3,24 @@
 ## Running
 
 ```sh
-bundle exec rspec        # specs, property specs included
-ruby scripts/check.rb    # every gate, as CI and the factory run it
+bundle exec rspec        # specs
+ruby scripts/check.rb    # the check script that runs the suite and the gates
 ```
 
-## Policy
+## What the specs cover
 
-- Line coverage of `lib/` (measured by SimpleCov) must stay at or above 80 %; the gate fails below
-  it, and `# :nocov:` or `# simplecov:disable` comments in `lib/` fail it too.
-- Specs exercise the public API. They assert every observable effect: returned values, raised
-  errors (`raise_error`) and their messages.
-- Property specs state invariants such as idempotence or round trips over inputs generated with a
-  seeded `Random`, so every run checks the same cases.
-- Each bug fix starts with a failing spec that reproduces it.
-- Specs are deterministic: no network, no wall clock, no dependence on order (RSpec runs them in
-  random order).
+- Invalid factories and single traits used alone, with the message of the failing validation, and the check going on with the other factories.
+- Cascade counting of records, the `max_records` limit and the tree of factory names.
+- Timing with an injected clock: a slow factory is reported with its duration against `slow_ms`.
+- Rollback: the row count is zero after a check, also when a factory raises.
+- Unused traits from the Prism syntax tree, and the `possible` note for dynamic uses.
+- Uniqueness conflicts caused by static values (`use a sequence`).
+- The Rake task `factory_bot:lint_plus`, started as a separate process.
+- `Report#to_json` ordering and identical output for identical inputs with a fixed clock.
+- Real FactoryBot and Active Record with in-memory SQLite, using eight fixture factories (four correct, four wrong).
 
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property specs, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Tag the example group or example
-  with `:conformance`; the tests gate excludes the tag (`--tag ~conformance`) unless
-  `scripts/check.rb` runs with `FABRICA_CI=1`, while RuboCop always checks it. The CI
-  `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are installed by the
-  optional `ci/conformance-setup.sh` (bash, CI only; verify every download against a pinned
-  SHA-256), and specs call `skip` with a clear message when their tool is missing.
+No network is used and no specs depend on the wall clock or on run order.
 
 ## Layout
 
-Specs live in `spec/`, mirroring `lib/` (`spec/trysac/factory_bot_lint/*_spec.rb`), and start with
-`require "spec_helper"`. Fixtures and golden files go in `spec/fixtures/` (read them with
-`File.join(__dir__, "fixtures", ...)` relative to the spec).
+Specs live in `spec/`, and their names follow the library files they cover. Fixtures go in `spec/fixtures/`, read with `File.join(__dir__, "fixtures", ...)` relative to the spec.

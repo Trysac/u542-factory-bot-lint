@@ -2,26 +2,23 @@
 
 ## Threat model
 
-The gem `u542-factory-bot-lint` is a pure library without I/O. The main risks are:
+The gem `u542-factory-bot-lint` is a library with no network access. It runs the factories of the host application inside rolled-back transactions and reads Ruby files under `spec_paths` to find trait uses.
 
-- **Supply chain**: a compromised gem or CI action. Mitigation: standard library only, every gem
-  pinned by the committed `Gemfile.lock` (frozen installs), bundler-audit (the Ruby Advisory
-  Database) and OSV-Scanner over `Gemfile.lock` in the gates, Dependabot weekly updates, actions
-  pinned by commit SHA, minimal workflow permissions, MFA required to publish
-  (`rubygems_mfa_required`).
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files and RubyGems credentials are never committed.
-- **Insecure code**: code evaluation, command injection, object injection through `Marshal.load`
-  or unsafe YAML, method dispatch chosen by input (`send`), disabled TLS verification.
-  Mitigation: RuboCop's Security and Lint cops and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and raise
-  explicit, documented errors; never deserialize untrusted data with `Marshal`; never build a
-  shell command line from data.
+Defended:
 
-## Publishing
+- Scanned files are parsed with Prism and are never evaluated.
+- Scans are bounded: `max_file_bytes` and `max_files` raise `LimitError` when exceeded.
+- Options are validated; invalid values raise `ConfigError` with a stable `code`.
+- Every record created during a check is rolled back, also when a factory raises.
+- No network use and no shell commands are built from data.
 
-Releases are git tags; publishing on RubyGems needs an account with MFA, whose credentials are
-never stored in the repository.
+Not defended:
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+- Factories and the models they create are arbitrary Ruby code from the host application and run with its privileges. Only run the gem on factories you trust.
+- Rollback covers database writes only. Side effects outside the database (files, mail, external API calls in callbacks) are not undone.
+- Dynamic trait names cannot be resolved statically; such uses are reported as notes, not as proof of use.
+- The gem does not check the integrity of its dependencies; the host application controls them through its lock file.
+
+## Reporting
+
+Report a vulnerability privately to the repository maintainer rather than in a public issue.

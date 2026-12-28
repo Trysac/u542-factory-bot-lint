@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add `Trysac::FactoryBotLint.run`, `Report`, `Problem`, `Config` and the `factory_bot:lint_plus` Rake task: invalid factories and traits, record cascades, slow factories, unused traits and static unique values.
 - Initial project structure from the factory utility template.
